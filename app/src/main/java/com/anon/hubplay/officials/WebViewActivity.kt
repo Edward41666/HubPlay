@@ -258,6 +258,7 @@ class WebViewActivity : ComponentActivity() {
                 )
                 fullscreenContainer?.visibility = View.VISIBLE
                 composeContainer?.visibility = View.GONE
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 hideSystemBars()
             }
 
@@ -302,6 +303,7 @@ class WebViewActivity : ComponentActivity() {
         val callback = fullscreenCallback
         fullscreenCallback = null
         callback?.onCustomViewHidden()
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         showSystemBars()
     }
 
@@ -329,6 +331,16 @@ class WebViewActivity : ComponentActivity() {
             } catch (_: Exception) {
             }
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        webView?.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView?.onResume()
     }
 
     override fun onDestroy() {

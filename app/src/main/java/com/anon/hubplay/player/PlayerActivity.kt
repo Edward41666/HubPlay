@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -135,7 +136,8 @@ class PlayerActivity : ComponentActivity() {
         val errorMessage: String? = null,
         val errorDetail: String? = null,
         val resumeNotice: String? = null,
-        val controlsVisible: Boolean = true
+        val controlsVisible: Boolean = true,
+        val ended: Boolean = false
     )
 
     private data class ExternalSub(val uri: Uri, val mime: String, val label: String)
@@ -213,12 +215,18 @@ class PlayerActivity : ComponentActivity() {
                 Player.STATE_READY -> {
                     ui = ui.copy(
                         loading = false,
+                        ended = false,
                         durationMs = player.duration.coerceAtLeast(0L)
                     )
                     updateTracks()
                 }
                 Player.STATE_ENDED -> {
-                    ui = ui.copy(playing = false, positionMs = player.duration.coerceAtLeast(0L))
+                    ui = ui.copy(
+                        playing = false,
+                        positionMs = player.duration.coerceAtLeast(0L),
+                        controlsVisible = true,
+                        ended = true
+                    )
                     val id = currentItem?.id
                     val dur = player.duration.coerceAtLeast(0L)
                     if (id != null) {
@@ -237,7 +245,8 @@ class PlayerActivity : ComponentActivity() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             ui = ui.copy(
                 playing = isPlaying,
-                loading = if (isPlaying) false else ui.loading
+                loading = if (isPlaying) false else ui.loading,
+                ended = if (isPlaying) false else ui.ended
             )
             if (!isPlaying) saveProgressNow()
         }
@@ -528,6 +537,7 @@ class PlayerActivity : ComponentActivity() {
         val player = exo ?: return
         if (player.playbackState == Player.STATE_ENDED) {
             player.seekTo(0L)
+            ui = ui.copy(ended = false)
             player.play()
             return
         }
@@ -898,7 +908,42 @@ private fun PlayerContent(
                     }
                 }
 
-                if (state.loading) {
+                if (state.ended) {
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.Black.copy(alpha = 0.62f))
+                            .padding(horizontal = 22.dp, vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Fim",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        state.nextTitle?.let { next ->
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Próximo: $next",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = HubTextMuted
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            TextButton(onClick = onTogglePlay) {
+                                Text("Assistir de novo", color = Color.White)
+                            }
+                            if (state.hasNext) {
+                                Button(onClick = onNext) {
+                                    Text("Próximo episódio")
+                                }
+                            }
+                        }
+                    }
+                } else if (state.loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center),
                         color = MaterialTheme.colorScheme.primary
