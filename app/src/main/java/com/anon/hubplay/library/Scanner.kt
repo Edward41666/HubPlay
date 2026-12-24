@@ -189,7 +189,11 @@ object Scanner {
                 else -> MediaCategory.MOVIES
             }
             val title = EpisodeParser.cleanTitle(name).ifBlank { name.substringBeforeLast('.') }
-            val groupTitle = if (info != null) deriveShowTitle(displaySegments, title) else title
+            val groupTitle = if (info != null) {
+                EpisodeParser.showName(name) ?: deriveShowTitle(displaySegments, title)
+            } else {
+                title
+            }
             out.add(
                 MediaItemEntity(
                     id = stableId(file.uri.toString()),

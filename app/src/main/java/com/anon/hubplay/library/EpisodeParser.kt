@@ -30,6 +30,7 @@ object EpisodeParser {
     private val parenTag = Regex("""\([^)]*\)""")
     private val separators = Regex("""[._]+""")
     private val spaces = Regex("""\s+""")
+    private val episodeOnly = Regex("""(?i)^(?:epis[oó]dio|ep|e|cap[ií]tulo|cap)[ ._\-]*\d+$""")
 
     fun parse(fileName: String): EpisodeInfo? {
         val name = fileName.substringBeforeLast('.').ifBlank { fileName }
@@ -57,6 +58,20 @@ object EpisodeParser {
             return sanitize(season, ep)
         }
         return null
+    }
+
+    /**
+     * Nome da série/anime a partir do prefixo do arquivo antes do marcador de episódio.
+     * Ex.: "Show.S01E02.1080p.mkv" -> "Show"; "S01E02.mkv" -> null (usar nome da pasta).
+     */
+    fun showName(fileName: String): String? {
+        val name = fileName.substringBeforeLast('.').ifBlank { fileName }
+        val match = sxe.find(name) ?: nx.find(name) ?: seasonEp.find(name)
+            ?: tEp.find(name) ?: epWord.find(name) ?: eOnly.find(name) ?: return null
+        val prefix = name.substring(0, match.range.first)
+        val cleaned = cleanTitle(prefix)
+        if (cleaned.isBlank() || episodeOnly.matches(cleaned)) return null
+        return cleaned
     }
 
     private fun explicitSeason(name: String): Int? {

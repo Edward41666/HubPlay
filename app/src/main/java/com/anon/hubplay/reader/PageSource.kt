@@ -71,10 +71,16 @@ class ImageFolderPageSource(
     private val uris: List<Uri>
 
     init {
-        val dir = resolveTreeDocument(context, item.folderUri, item.relativePath)
-            ?: throw IOException("Pasta de imagens indisponível. Verifique a pasta na Biblioteca.")
-        val files = dir.listFiles()
-            .filter { it.isFile && it.name != null && PageSources.isImageName(it.name!!) }
+        val dir = try {
+            resolveTreeDocument(context, item.folderUri, item.relativePath)
+        } catch (e: SecurityException) {
+            throw IOException("Sem permissão para acessar a pasta de imagens. Re-adicione a pasta na Biblioteca.")
+        } ?: throw IOException("Pasta de imagens indisponível. Verifique a pasta na Biblioteca.")
+        val files = try {
+            dir.listFiles()
+        } catch (e: SecurityException) {
+            throw IOException("Sem permissão para acessar a pasta de imagens. Re-adicione a pasta na Biblioteca.")
+        }.filter { it.isFile && it.name != null && PageSources.isImageName(it.name!!) }
             .sortedWith(compareBy(NaturalOrder) { it.name ?: "" })
         if (files.isEmpty()) throw IOException("A pasta não contém imagens.")
         uris = files.map { it.uri }

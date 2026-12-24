@@ -55,6 +55,17 @@ class EpisodeParserTest {
     }
 
     @Test
+    fun showName_extrai_nome_da_serie() {
+        assertEquals("Show", EpisodeParser.showName("Show.S01E02.1080p.WEB-DL.mkv"))
+        assertEquals("Show", EpisodeParser.showName("Show_s01e12.mp4"))
+        assertEquals("Show", EpisodeParser.showName("[Grupo] Show - 2x07 - Dublado.mp4"))
+        assertEquals("Anime Legal", EpisodeParser.showName("[Grupo] Anime Legal - Ep 02 [1080p].mp4"))
+        assertNull(EpisodeParser.showName("S01E02 - O Retorno.mkv"))
+        assertNull(EpisodeParser.showName("Temporada 2 Episódio 5.mkv"))
+        assertNull(EpisodeParser.showName("Duna.2021.1080p.WEB-DL.mkv"))
+    }
+
+    @Test
     fun cleanTitle_remove_tags_e_extensao() {
         assertEquals("Show", EpisodeParser.cleanTitle("Show.S01E02.1080p.WEB-DL.mkv"))
         assertEquals("Anime Legal", EpisodeParser.cleanTitle("[Grupo] Anime Legal - Ep 02 [1080p].mp4"))

@@ -308,7 +308,7 @@ private fun ReaderReady(
         } else if (mode == ReaderMode.PAGE.name) {
             PagePager(
                 pageCount = state.pageCount,
-                initialPage = state.initialPage,
+                initialPage = currentPage,
                 rtl = rtl,
                 targetWidth = screenWidthPx,
                 loadPage = loadPage,
@@ -320,7 +320,7 @@ private fun ReaderReady(
         } else {
             WebtoonViewer(
                 pageCount = state.pageCount,
-                initialPage = state.initialPage,
+                initialPage = currentPage,
                 zoom = zoom,
                 screenWidthDp = screenWidthDp,
                 screenWidthPx = screenWidthPx,
