@@ -1,0 +1,95 @@
+package com.anon.hubplay.library
+
+import java.text.Normalizer
+
+/**
+ * Extrai temporada/episódio de nomes de arquivo comuns em bibliotecas locais.
+ * Suporta: S01E02, s1e2, 1x02, "Temporada 2 Ep 05", "Ep 02", "Ep. 12", "E03".
+ */
+object EpisodeParser {
+
+    data class EpisodeInfo(val season: Int, val episode: Int)
+
+    private val sxe = Regex("""(?i)\bS(\d{1,2})\s*[._\- ]?\s*E(\d{1,4})\b""")
+    private val nx = Regex("""(?i)\b(\d{1,2})x(\d{1,4})\b""")
+    private val seasonEp = Regex("""(?i)\btemporada\s*(\d{1,2})\b.*?\b(?:epis[oó]dio|ep)\.?\s*(\d{1,4})\b""")
+    private val tEp = Regex("""(?i)\bT(\d{1,2})\s*[._\- ]\s*(?:epis[oó]dio|ep)\.?\s*(\d{1,4})\b""")
+    private val epWord = Regex("""(?i)\b(?:epis[oó]dio|ep)\.?\s*(\d{1,4})\b""")
+    private val eOnly = Regex("""(?i)(?:^|[\s._\-\[\(])E(\d{1,4})(?=$|[\s._\-\]\)])""")
+
+    private val seasonWord = Regex("""(?i)\btemporada\s*(\d{1,2})\b""")
+    private val seasonTag = Regex("""(?i)(?:^|[\s._\-\[\(])S(\d{1,2})(?=$|[\s._\-\]\)])""")
+
+    private val qualityTokens = Regex(
+        """(?i)\b(2160p|1080p|720p|480p|360p|4k|uhd|fhd|hd|sd|hevc|x265|x264|h\.?264|h\.?265|10bit|8bit|web-?dl|webrip|web|bluray|blu-ray|bdrip|brrip|dvdrip|hdtv|aac|ac3|eac3|dts|flac|dual|dual[ -]?audio|dublado|legendado|pt-br|ptbr|hdr|remux|proper|repack)\b"""
+    )
+    private val bracketTag = Regex("""\[[^\]]*]""")
+    private val parenTag = Regex("""\([^)]*\)""")
+    private val separators = Regex("""[._]+""")
+    private val spaces = Regex("""\s+""")
+
+    fun parse(fileName: String): EpisodeInfo? {
+        val name = fileName.substringBeforeLast('.').ifBlank { fileName }
+
+        sxe.find(name)?.let { m ->
+            return sanitize(m.groupValues[1].toInt(), m.groupValues[2].toInt())
+        }
+        nx.find(name)?.let { m ->
+            return sanitize(m.groupValues[1].toInt(), m.groupValues[2].toInt())
+        }
+        seasonEp.find(name)?.let { m ->
+            return sanitize(m.groupValues[1].toInt(), m.groupValues[2].toInt())
+        }
+        tEp.find(name)?.let { m ->
+            return sanitize(m.groupValues[1].toInt(), m.groupValues[2].toInt())
+        }
+        epWord.find(name)?.let { m ->
+            val ep = m.groupValues[1].toIntOrNull() ?: return null
+            val season = explicitSeason(name) ?: 1
+            return sanitize(season, ep)
+        }
+        eOnly.find(name)?.let { m ->
+            val ep = m.groupValues[1].toIntOrNull() ?: return null
+            val season = explicitSeason(name) ?: 1
+            return sanitize(season, ep)
+        }
+        return null
+    }
+
+    private fun explicitSeason(name: String): Int? {
+        seasonWord.find(name)?.let { return it.groupValues[1].toIntOrNull() }
+        seasonTag.find(name)?.let { return it.groupValues[1].toIntOrNull() }
+        return null
+    }
+
+    private fun sanitize(season: Int, episode: Int): EpisodeInfo? {
+        if (episode <= 0) return null
+        return EpisodeInfo(season = season.coerceAtLeast(1), episode = episode)
+    }
+
+    /** Remove tags de episódio, qualidade, grupos e extensão para exibir um título legível. */
+    fun cleanTitle(fileName: String): String {
+        val original = fileName.substringBeforeLast('.').ifBlank { fileName }
+        var s = original
+        s = bracketTag.replace(s, " ")
+        s = sxe.replace(s, " ")
+        s = nx.replace(s, " ")
+        s = seasonEp.replace(s, " ")
+        s = tEp.replace(s, " ")
+        s = seasonWord.replace(s, " ")
+        s = epWord.replace(s, " ")
+        s = eOnly.replace(s, " ")
+        s = qualityTokens.replace(s, " ")
+        s = parenTag.replace(s, " ")
+        s = separators.replace(s, " ")
+        s = spaces.replace(s, " ").trim()
+        s = s.trim('-', '_', '.', ' ', '[', ']', '(', ')')
+        return if (s.isBlank()) original else s
+    }
+
+    /** Minúsculas, sem acentos — usado para comparar nomes de pastas. */
+    fun normalize(text: String): String {
+        val decomposed = Normalizer.normalize(text, Normalizer.Form.NFD)
+        return decomposed.replace(Regex("""\p{M}+"""), "").lowercase().trim()
+    }
+}
