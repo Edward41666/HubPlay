@@ -4,24 +4,27 @@ import java.text.Normalizer
 
 /**
  * Extrai temporada/episódio de nomes de arquivo comuns em bibliotecas locais.
- * Suporta: S01E02, s1e2, 1x02, "Temporada 2 Ep 05", "Ep 02", "Ep. 12", "E03".
+ * Suporta: S01E02, s1e2, 1x02, "Temporada 2 Ep 05", "T02 Ep 03", "Ep 02", "Ep. 12", "E03".
  */
 object EpisodeParser {
 
     data class EpisodeInfo(val season: Int, val episode: Int)
 
-    private val sxe = Regex("""(?i)\bS(\d{1,2})\s*[._\- ]?\s*E(\d{1,4})\b""")
-    private val nx = Regex("""(?i)\b(\d{1,2})x(\d{1,4})\b""")
-    private val seasonEp = Regex("""(?i)\btemporada\s*(\d{1,2})\b.*?\b(?:epis[oó]dio|ep)\.?\s*(\d{1,4})\b""")
-    private val tEp = Regex("""(?i)\bT(\d{1,2})\s*[._\- ]\s*(?:epis[oó]dio|ep)\.?\s*(\d{1,4})\b""")
-    private val epWord = Regex("""(?i)\b(?:epis[oó]dio|ep)\.?\s*(\d{1,4})\b""")
-    private val eOnly = Regex("""(?i)(?:^|[\s._\-\[\(])E(\d{1,4})(?=$|[\s._\-\]\)])""")
+    private const val NOT_ALNUM_BEFORE = "(?<![a-z0-9])"
+    private const val NOT_ALNUM_AFTER = "(?![a-z0-9])"
 
-    private val seasonWord = Regex("""(?i)\btemporada\s*(\d{1,2})\b""")
-    private val seasonTag = Regex("""(?i)(?:^|[\s._\-\[\(])S(\d{1,2})(?=$|[\s._\-\]\)])""")
+    private val sxe = Regex("""(?i)${NOT_ALNUM_BEFORE}S(\d{1,2})\s*[._\- ]?\s*E(\d{1,4})${NOT_ALNUM_AFTER}""")
+    private val nx = Regex("""(?i)${NOT_ALNUM_BEFORE}(\d{1,2})x(\d{1,4})${NOT_ALNUM_AFTER}""")
+    private val seasonEp = Regex("""(?i)${NOT_ALNUM_BEFORE}temporada\s*(\d{1,2})${NOT_ALNUM_AFTER}.*?${NOT_ALNUM_BEFORE}(?:epis[oó]dio|ep)\.?[\s._\-]*(\d{1,4})${NOT_ALNUM_AFTER}""")
+    private val tEp = Regex("""(?i)${NOT_ALNUM_BEFORE}T(\d{1,2})\s*[._\- ]\s*(?:epis[oó]dio|ep)\.?[\s._\-]*(\d{1,4})${NOT_ALNUM_AFTER}""")
+    private val epWord = Regex("""(?i)${NOT_ALNUM_BEFORE}(?:epis[oó]dio|ep)\.?[\s._\-]*(\d{1,4})${NOT_ALNUM_AFTER}""")
+    private val eOnly = Regex("""(?i)${NOT_ALNUM_BEFORE}E(\d{1,4})${NOT_ALNUM_AFTER}""")
+
+    private val seasonWord = Regex("""(?i)${NOT_ALNUM_BEFORE}temporada\s*(\d{1,2})${NOT_ALNUM_AFTER}""")
+    private val seasonTag = Regex("""(?i)${NOT_ALNUM_BEFORE}S(\d{1,2})${NOT_ALNUM_AFTER}""")
 
     private val qualityTokens = Regex(
-        """(?i)\b(2160p|1080p|720p|480p|360p|4k|uhd|fhd|hd|sd|hevc|x265|x264|h\.?264|h\.?265|10bit|8bit|web-?dl|webrip|web|bluray|blu-ray|bdrip|brrip|dvdrip|hdtv|aac|ac3|eac3|dts|flac|dual|dual[ -]?audio|dublado|legendado|pt-br|ptbr|hdr|remux|proper|repack)\b"""
+        """(?i)${NOT_ALNUM_BEFORE}(?:2160p|1080p|720p|480p|360p|4k|uhd|fhd|hd|sd|hevc|x265|x264|h\.?264|h\.?265|10bit|8bit|web-?dl|webrip|web|bluray|blu-ray|bdrip|brrip|dvdrip|hdtv|aac|ac3|eac3|dts|flac|dual|dual[ -]?audio|dublado|legendado|pt-br|ptbr|hdr|remux|proper|repack)${NOT_ALNUM_AFTER}"""
     )
     private val bracketTag = Regex("""\[[^\]]*]""")
     private val parenTag = Regex("""\([^)]*\)""")
