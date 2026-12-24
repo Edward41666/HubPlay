@@ -65,7 +65,8 @@ fun DetailScreen(
     val episodes = remember(allItems, groupTitle, categoryName) {
         allItems.filter { it.groupTitle == groupTitle && it.category == categoryName }
             .sortedWith(
-                compareBy({ it.season }, { it.episode }).thenBy(NaturalOrder) { it.title }
+                compareBy<com.anon.hubplay.data.MediaItemEntity>({ it.season }, { it.episode })
+                    .thenBy(NaturalOrder) { it.title }
             )
     }
     val progressMap = remember(progressList) { progressList.associateBy { it.mediaId } }

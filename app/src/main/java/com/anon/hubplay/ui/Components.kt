@@ -47,6 +47,7 @@ import com.anon.hubplay.data.ProgressEntity
 import com.anon.hubplay.library.LibraryEntry
 import com.anon.hubplay.library.entryProgress
 import com.anon.hubplay.library.formatDuration
+import com.anon.hubplay.library.kindLabel
 import com.anon.hubplay.library.progressFraction
 import com.anon.hubplay.ui.theme.HubPrimary
 import com.anon.hubplay.ui.theme.HubTextMuted
