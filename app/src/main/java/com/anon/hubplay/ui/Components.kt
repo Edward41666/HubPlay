@@ -30,6 +30,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,6 +76,7 @@ fun CoverArt(
     category: MediaCategory,
     modifier: Modifier = Modifier
 ) {
+    var failed by remember(coverUri) { mutableStateOf(false) }
     Box(
         modifier = modifier.background(
             Brush.linearGradient(
@@ -80,15 +85,16 @@ fun CoverArt(
         ),
         contentAlignment = Alignment.Center
     ) {
-        if (!coverUri.isNullOrBlank()) {
+        if (!coverUri.isNullOrBlank() && !failed) {
             AsyncImage(
                 model = coverUri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                onError = { failed = true },
                 modifier = Modifier.matchParentSize()
             )
         }
-        if (coverUri.isNullOrBlank()) {
+        if (coverUri.isNullOrBlank() || failed) {
             Icon(
                 imageVector = categoryIcon(category),
                 contentDescription = null,

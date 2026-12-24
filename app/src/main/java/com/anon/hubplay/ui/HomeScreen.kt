@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.anon.hubplay.HubPlayApp
+import com.anon.hubplay.data.MediaCategory
 import com.anon.hubplay.data.MediaItemEntity
 import com.anon.hubplay.data.ProgressEntity
 import com.anon.hubplay.library.LibraryEntry
@@ -111,7 +113,7 @@ fun HomeScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -214,7 +216,7 @@ fun HomeScreen(
                 item(key = "cw_row") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(continueWatching, key = { "cw:${it.first.id}" }) { (item, p) ->
-                            val title = if (item.categoryEnum.name == "SERIES" || item.categoryEnum.name == "ANIME") {
+                            val title = if (item.categoryEnum == MediaCategory.SERIES || item.categoryEnum == MediaCategory.ANIME) {
                                 if (item.episode > 0) "${item.groupTitle} · T${item.season} E${item.episode}"
                                 else item.groupTitle
                             } else item.title
@@ -266,13 +268,13 @@ fun HomeScreen(
                 }
             }
 
-            if (items.isNotEmpty() && continueWatching.isEmpty() && continueReading.isEmpty() && favorites.isEmpty()) {
+            if (items.isNotEmpty()) {
                 item(key = "recent_header") {
                     SectionHeader("Na biblioteca", trailing = "${entries.size} títulos")
                 }
                 item(key = "recent_row") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(entries.take(15), key = { "rec:${it.key}" }) { entry ->
+                        items(entries, key = { "rec:${it.key}" }) { entry ->
                             EntryCard(
                                 entry = entry,
                                 progressMap = progressMap,

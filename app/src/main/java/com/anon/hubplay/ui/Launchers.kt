@@ -3,6 +3,7 @@ package com.anon.hubplay.ui
 import android.content.Context
 import android.content.Intent
 import com.anon.hubplay.data.MediaItemEntity
+import com.anon.hubplay.data.MediaKind
 import com.anon.hubplay.officials.WebViewActivity
 import com.anon.hubplay.player.PlayerActivity
 import com.anon.hubplay.reader.ReaderActivity
@@ -30,5 +31,5 @@ fun Context.openOfficial(url: String, title: String) {
 }
 
 fun Context.openEntryItem(item: MediaItemEntity) {
-    if (item.isManga) openReader(item.id) else openPlayer(item.id)
+    if (item.kindEnum == MediaKind.VIDEO) openPlayer(item.id) else openReader(item.id)
 }

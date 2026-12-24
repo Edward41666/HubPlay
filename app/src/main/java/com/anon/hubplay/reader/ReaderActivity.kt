@@ -44,6 +44,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -81,6 +82,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 data class ReaderUiState(
     val loading: Boolean = true,
@@ -188,7 +190,7 @@ class ReaderActivity : ComponentActivity() {
         lastPage = page
         val count = uiState.pageCount
         if (count <= 0) return
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch(Dispatchers.IO) {
             repo.saveReaderProgress(mediaId, page, count)
         }
     }
@@ -199,7 +201,7 @@ class ReaderActivity : ComponentActivity() {
         if (count > 0) {
             val page = lastPage
             val id = mediaId
-            CoroutineScope(Dispatchers.IO).launch { repo.saveReaderProgress(id, page, count) }
+            lifecycleScope.launch(Dispatchers.IO) { repo.saveReaderProgress(id, page, count) }
         }
     }
 
@@ -282,6 +284,8 @@ private fun ReaderReady(
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var controlsVisible by remember { mutableStateOf(true) }
     var currentPage by rememberSaveable { mutableIntStateOf(state.initialPage) }
+    var seekRequest by remember { mutableStateOf<Int?>(null) }
+    var sliderPage by remember { mutableStateOf<Float?>(null) }
 
     fun reportPage(page: Int) {
         val clamped = page.coerceIn(0, (state.pageCount - 1).coerceAtLeast(0))
@@ -308,7 +312,10 @@ private fun ReaderReady(
                 rtl = rtl,
                 targetWidth = screenWidthPx,
                 loadPage = loadPage,
-                onPageChanged = { reportPage(it) }
+                seekRequest = seekRequest,
+                onSeekHandled = { seekRequest = null },
+                onPageChanged = { reportPage(it) },
+                onToggleControls = { controlsVisible = !controlsVisible }
             )
         } else {
             WebtoonViewer(
@@ -318,6 +325,8 @@ private fun ReaderReady(
                 screenWidthDp = screenWidthDp,
                 screenWidthPx = screenWidthPx,
                 loadPage = loadPage,
+                seekRequest = seekRequest,
+                onSeekHandled = { seekRequest = null },
                 onPageChanged = { reportPage(it) }
             )
         }
@@ -406,6 +415,23 @@ private fun ReaderReady(
                     .padding(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (state.pageCount > 1) {
+                    val sliderValue = (sliderPage ?: currentPage.toFloat())
+                        .coerceIn(0f, (state.pageCount - 1).toFloat())
+                    Slider(
+                        value = sliderValue,
+                        onValueChange = { sliderPage = it },
+                        onValueChangeFinished = {
+                            val target = (sliderPage ?: currentPage.toFloat())
+                                .roundToInt()
+                                .coerceIn(0, state.pageCount - 1)
+                            sliderPage = null
+                            seekRequest = target
+                        },
+                        valueRange = 0f..(state.pageCount - 1).toFloat(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                    )
+                }
                 Text(
                     text = if (mode == ReaderMode.PAGE.name) {
                         if (rtl) "Página · direita → esquerda" else "Página · esquerda → direita"
@@ -427,7 +453,10 @@ private fun PagePager(
     rtl: Boolean,
     targetWidth: Int,
     loadPage: suspend (Int, Int) -> Result<Bitmap>,
-    onPageChanged: (Int) -> Unit
+    seekRequest: Int?,
+    onSeekHandled: () -> Unit,
+    onPageChanged: (Int) -> Unit,
+    onToggleControls: () -> Unit
 ) {
     val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { pageCount })
     var zoomed by remember { mutableStateOf(false) }
@@ -436,6 +465,14 @@ private fun PagePager(
         snapshotFlow { pagerState.currentPage }.collect { page ->
             zoomed = false
             onPageChanged(page)
+        }
+    }
+
+    LaunchedEffect(seekRequest) {
+        val target = seekRequest
+        if (target != null) {
+            pagerState.scrollToPage(target.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
+            onSeekHandled()
         }
     }
 
@@ -450,8 +487,10 @@ private fun PagePager(
         ZoomablePage(
             index = index,
             targetWidth = targetWidth,
+            active = index == pagerState.currentPage,
             loadPage = loadPage,
-            onZoomChanged = { zoomed = it }
+            onZoomChanged = { zoomed = it },
+            onToggleControls = onToggleControls
         )
     }
 }
@@ -460,11 +499,21 @@ private fun PagePager(
 private fun ZoomablePage(
     index: Int,
     targetWidth: Int,
+    active: Boolean,
     loadPage: suspend (Int, Int) -> Result<Bitmap>,
-    onZoomChanged: (Boolean) -> Unit
+    onZoomChanged: (Boolean) -> Unit,
+    onToggleControls: () -> Unit
 ) {
     var scale by remember(index) { mutableFloatStateOf(1f) }
     var offset by remember(index) { mutableStateOf(Offset.Zero) }
+
+    LaunchedEffect(active) {
+        if (!active) {
+            scale = 1f
+            offset = Offset.Zero
+            onZoomChanged(false)
+        }
+    }
 
     val transformState = rememberTransformableState { zoomChange, panChange, _ ->
         val newScale = (scale * zoomChange).coerceIn(1f, 4f)
@@ -492,16 +541,19 @@ private fun ZoomablePage(
                 translationY = offset.y
             }
             .pointerInput(index) {
-                detectTapGestures(onDoubleTap = {
-                    if (scale > 1.001f) {
-                        scale = 1f
-                        offset = Offset.Zero
-                        onZoomChanged(false)
-                    } else {
-                        scale = 2f
-                        onZoomChanged(true)
+                detectTapGestures(
+                    onTap = { onToggleControls() },
+                    onDoubleTap = {
+                        if (scale > 1.001f) {
+                            scale = 1f
+                            offset = Offset.Zero
+                            onZoomChanged(false)
+                        } else {
+                            scale = 2f
+                            onZoomChanged(true)
+                        }
                     }
-                })
+                )
             },
         contentAlignment = Alignment.Center
     ) {
@@ -546,6 +598,8 @@ private fun WebtoonViewer(
     screenWidthDp: Int,
     screenWidthPx: Int,
     loadPage: suspend (Int, Int) -> Result<Bitmap>,
+    seekRequest: Int?,
+    onSeekHandled: () -> Unit,
     onPageChanged: (Int) -> Unit
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
@@ -555,6 +609,14 @@ private fun WebtoonViewer(
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex }.collect { page ->
             onPageChanged(page)
+        }
+    }
+
+    LaunchedEffect(seekRequest) {
+        val target = seekRequest
+        if (target != null) {
+            listState.scrollToItem(target.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
+            onSeekHandled()
         }
     }
 

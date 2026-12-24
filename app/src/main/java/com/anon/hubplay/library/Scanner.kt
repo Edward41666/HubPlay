@@ -156,7 +156,7 @@ object Scanner {
         val now = System.currentTimeMillis()
 
         // Pasta de imagens = um mangá/capítulo (páginas)
-        if (images.size >= 2 && videos.isEmpty() && comics.isEmpty() && pdfs.isEmpty()) {
+        if (images.size >= 2 && videos.isEmpty() && comics.isEmpty() && pdfs.isEmpty() && dirs.isEmpty()) {
             val dirName = dir.name ?: treeSegments.lastOrNull() ?: "Mangá"
             val title = EpisodeParser.cleanTitle(dirName).ifBlank { dirName }
             val rel = treeSegments.joinToString("/")
@@ -183,9 +183,9 @@ object Scanner {
             val info = EpisodeParser.parse(name)
             val category = when {
                 categoryCtx == MediaCategory.ANIME -> MediaCategory.ANIME
-                info != null -> MediaCategory.SERIES
                 categoryCtx == MediaCategory.SERIES -> MediaCategory.SERIES
                 categoryCtx == MediaCategory.MOVIES -> MediaCategory.MOVIES
+                info != null -> MediaCategory.SERIES
                 else -> MediaCategory.MOVIES
             }
             val title = EpisodeParser.cleanTitle(name).ifBlank { name.substringBeforeLast('.') }
@@ -202,7 +202,8 @@ object Scanner {
                     episode = info?.episode ?: 0,
                     folderUri = folder.uri,
                     relativePath = (treeSegments + name).joinToString("/"),
-                    addedAt = now
+                    addedAt = now,
+                    coverUri = file.uri.toString()
                 )
             )
         }

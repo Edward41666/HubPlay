@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -266,10 +267,12 @@ class PlayerActivity : ComponentActivity() {
         }
         currentItem = loaded
         nextItem = null
+        val keepSpeed = ui.speed
         ui = PlayerScreenState(
             title = loaded.title,
             subtitle = subtitleFor(loaded),
-            loading = true
+            loading = true,
+            speed = keepSpeed
         )
 
         val subs = try {
@@ -303,7 +306,7 @@ class PlayerActivity : ComponentActivity() {
                 (progress.durationMs <= 0L || progress.positionMs < progress.durationMs - 5000L)
             ) progress.positionMs else 0L
             if (resumePos > 0L) player.seekTo(resumePos)
-            player.setPlaybackSpeed(ui.speed)
+            player.setPlaybackSpeed(keepSpeed)
             player.prepare()
             player.playWhenReady = true
             if (resumePos > 0L) {
@@ -609,8 +612,16 @@ class PlayerActivity : ComponentActivity() {
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
         val player = exo ?: return
         val size = player.videoSize
-        val ratio = if (size.width > 0 && size.height > 0) Rational(size.width, size.height)
-        else Rational(16, 9)
+        val ratio = if (size.width > 0 && size.height > 0) {
+            val r = size.width.toFloat() / size.height.toFloat()
+            when {
+                r > 2.39f -> Rational(239, 100)
+                r < 0.42f -> Rational(42, 100)
+                else -> Rational(size.width, size.height)
+            }
+        } else {
+            Rational(16, 9)
+        }
         val params = PictureInPictureParams.Builder()
             .setAspectRatio(ratio)
             .build()
@@ -685,6 +696,15 @@ private fun PlayerContent(
 ) {
     BackHandler(enabled = true) { onBack() }
 
+    val currentState by rememberUpdatedState(state)
+    val currentOnTogglePlay by rememberUpdatedState(onTogglePlay)
+    val currentOnToggleControls by rememberUpdatedState(onToggleControls)
+    val currentOnSeek by rememberUpdatedState(onSeek)
+    val currentGetBrightness by rememberUpdatedState(getBrightness)
+    val currentSetBrightness by rememberUpdatedState(setBrightness)
+    val currentGetVolume by rememberUpdatedState(getVolume)
+    val currentSetVolume by rememberUpdatedState(setVolume)
+
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val widthPx = with(density) { configuration.screenWidthDp.dp.toPx() }.coerceAtLeast(1f)
@@ -753,8 +773,8 @@ private fun PlayerContent(
                 .fillMaxSize()
                 .pointerInput(Unit) {
                     detectTapGestures(
-                        onTap = { onToggleControls() },
-                        onDoubleTap = { onTogglePlay() }
+                        onTap = { currentOnToggleControls() },
+                        onDoubleTap = { currentOnTogglePlay() }
                     )
                 }
                 .pointerInput(widthPx, heightPx) {
@@ -763,9 +783,9 @@ private fun PlayerContent(
                             startX = offset.x
                             accumX = 0f
                             accumY = 0f
-                            basePos = state.positionMs
-                            baseBrightness = getBrightness()
-                            baseVolume = getVolume()
+                            basePos = currentState.positionMs
+                            baseBrightness = currentGetBrightness()
+                            baseVolume = currentGetVolume()
                             dragMode = DragMode.NONE
                         },
                         onDrag = { change, dragAmount ->
@@ -784,19 +804,19 @@ private fun PlayerContent(
                             when (dragMode) {
                                 DragMode.SEEK -> {
                                     val deltaMs = (accumX / widthPx * 120000f).toLong()
-                                    val duration = state.durationMs.coerceAtLeast(0L)
+                                    val duration = currentState.durationMs.coerceAtLeast(0L)
                                     val target = (basePos + deltaMs).let { if (duration > 0L) it.coerceIn(0L, duration) else it.coerceAtLeast(0L) }
                                     val sign = if (deltaMs >= 0) "+" else "-"
                                     hudText = "$sign${formatDuration(abs(deltaMs))} → ${formatDuration(target)}"
                                 }
                                 DragMode.BRIGHTNESS -> {
                                     val level = (baseBrightness - accumY / heightPx).coerceIn(0.01f, 1f)
-                                    setBrightness(level)
+                                    currentSetBrightness(level)
                                     hudText = "Brilho ${(level * 100).roundToInt()}%"
                                 }
                                 DragMode.VOLUME -> {
                                     val level = (baseVolume - accumY / heightPx).coerceIn(0f, 1f)
-                                    setVolume(level)
+                                    currentSetVolume(level)
                                     hudText = "Volume ${(level * 100).roundToInt()}%"
                                 }
                                 DragMode.NONE -> Unit
@@ -805,9 +825,9 @@ private fun PlayerContent(
                         onDragEnd = {
                             if (dragMode == DragMode.SEEK) {
                                 val deltaMs = (accumX / widthPx * 120000f).toLong()
-                                val duration = state.durationMs.coerceAtLeast(0L)
+                                val duration = currentState.durationMs.coerceAtLeast(0L)
                                 val target = (basePos + deltaMs).let { if (duration > 0L) it.coerceIn(0L, duration) else it.coerceAtLeast(0L) }
-                                onSeek(target)
+                                currentOnSeek(target)
                             }
                             dragMode = DragMode.NONE
                             hudText = null

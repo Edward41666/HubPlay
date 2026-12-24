@@ -119,7 +119,7 @@ fun HubApp() {
                 val group = entry.arguments?.getString("group").orEmpty()
                 val category = entry.arguments?.getString("category").orEmpty()
                 DetailScreen(
-                    groupTitle = Uri.decode(group),
+                    groupTitle = group,
                     categoryName = category,
                     onBack = { navController.popBackStack() },
                     onPlay = { mediaId -> context.openPlayer(mediaId) }

@@ -79,7 +79,7 @@ class WebViewActivity : ComponentActivity() {
     private var composeContainer: View? = null
 
     private var startUrl: String = ""
-    private var pageTitle: String = "Oficiais"
+    private var pageTitle by mutableStateOf("Oficiais")
     private var currentUrl: String = ""
     private var loading by mutableStateOf(true)
     private var webError by mutableStateOf<String?>(null)
@@ -106,6 +106,7 @@ class WebViewActivity : ComponentActivity() {
         val composeHost = androidx.compose.ui.platform.ComposeView(this)
         val fullscreen = FrameLayout(this).apply {
             visibility = View.GONE
+            setBackgroundColor(Color.BLACK)
         }
         val matchParent = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -230,6 +231,10 @@ class WebViewActivity : ComponentActivity() {
         }
 
         wv.webChromeClient = object : WebChromeClient() {
+            override fun onReceivedTitle(view: WebView?, title: String?) {
+                if (!title.isNullOrBlank()) pageTitle = title
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 val host = request.origin?.host
                 if (isOfficialDomain(host)) request.grant(request.resources) else request.deny()
