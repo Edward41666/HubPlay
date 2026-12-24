@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Message
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
@@ -168,11 +169,18 @@ class WebViewActivity : ComponentActivity() {
             allowFileAccess = false
             allowContentAccess = false
             javaScriptCanOpenWindowsAutomatically = false
-            setSupportMultipleWindows(false)
+            setSupportMultipleWindows(true)
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         }
 
+        wv.setDownloadListener { url, _, _, _, _ ->
+            if (url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)) {
+                openCustomTab(url)
+            }
+        }
+
         wv.webViewClient = object : WebViewClient() {
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 return handleUrl(request.url)
             }
@@ -231,6 +239,44 @@ class WebViewActivity : ComponentActivity() {
         }
 
         wv.webChromeClient = object : WebChromeClient() {
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message?
+            ): Boolean {
+                val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                val popup = WebView(this@WebViewActivity)
+                popup.settings.javaScriptEnabled = true
+                popup.webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
+                        val url = request.url
+                        if (isOfficialDomain(url.host)) {
+                            webView?.loadUrl(url.toString())
+                        } else {
+                            openCustomTab(url.toString())
+                        }
+                        popup.destroy()
+                        return true
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun shouldOverrideUrlLoading(v: WebView, url: String): Boolean {
+                        val uri = Uri.parse(url)
+                        if (isOfficialDomain(uri.host)) {
+                            webView?.loadUrl(url)
+                        } else {
+                            openCustomTab(url)
+                        }
+                        popup.destroy()
+                        return true
+                    }
+                }
+                transport.webView = popup
+                resultMsg.sendToTarget()
+                return true
+            }
+
             override fun onReceivedTitle(view: WebView?, title: String?) {
                 if (!title.isNullOrBlank()) pageTitle = title
             }

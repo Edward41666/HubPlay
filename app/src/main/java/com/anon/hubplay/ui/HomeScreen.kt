@@ -94,6 +94,9 @@ fun HomeScreen(
         }.sortedByDescending { it.second.updatedAt }.take(15)
     }
     val favorites = remember(entries) { entries.filter { it.favorite } }
+    val byCategory = remember(entries) {
+        MediaCategory.entries.associateWith { cat -> entries.filter { it.category == cat } }
+    }
     val searchResults = remember(entries, query) {
         if (query.isBlank()) emptyList()
         else entries.filter { entry ->
@@ -282,6 +285,28 @@ fun HomeScreen(
                                 onToggleFavorite = { toggleFavorite(entry) },
                                 modifier = Modifier.width(132.dp)
                             )
+                        }
+                    }
+                }
+            }
+
+            MediaCategory.entries.forEach { category ->
+                val categoryEntries = byCategory[category].orEmpty()
+                if (categoryEntries.isNotEmpty()) {
+                    item(key = "cat_header_${category.name}") {
+                        SectionHeader(category.label, trailing = "${categoryEntries.size}")
+                    }
+                    item(key = "cat_row_${category.name}") {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(categoryEntries, key = { "cat:${category.name}:${it.key}" }) { entry ->
+                                EntryCard(
+                                    entry = entry,
+                                    progressMap = progressMap,
+                                    onClick = { onOpenEntry(entry) },
+                                    onToggleFavorite = { toggleFavorite(entry) },
+                                    modifier = Modifier.width(132.dp)
+                                )
+                            }
                         }
                     }
                 }

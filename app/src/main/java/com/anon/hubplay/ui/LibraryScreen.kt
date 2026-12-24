@@ -79,19 +79,21 @@ fun LibraryScreen(onOpenEntry: (LibraryEntry) -> Unit) {
 
     var query by rememberSaveable { mutableStateOf("") }
     var filterCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var onlyFavorites by rememberSaveable { mutableStateOf(false) }
     var isScanning by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
     val progressMap = remember(progressList) { progressList.associateBy { it.mediaId } }
     val entries = remember(items) { buildLibraryEntries(items) }
 
-    val filtered = remember(entries, filterCategory, query) {
+    val filtered = remember(entries, filterCategory, onlyFavorites, query) {
         val q = query.trim()
         entries.filter { entry ->
             val catOk = filterCategory == null || entry.category.name == filterCategory
+            val favOk = !onlyFavorites || entry.favorite
             val queryOk = q.isEmpty() || entry.title.contains(q, ignoreCase = true) ||
                 entry.items.any { it.title.contains(q, ignoreCase = true) }
-            catOk && queryOk
+            catOk && favOk && queryOk
         }
     }
 
@@ -202,6 +204,11 @@ fun LibraryScreen(onOpenEntry: (LibraryEntry) -> Unit) {
                                 label = { Text(category.label) }
                             )
                         }
+                        FilterChip(
+                            selected = onlyFavorites,
+                            onClick = { onlyFavorites = !onlyFavorites },
+                            label = { Text("Favoritos") }
+                        )
                     }
                     if (folders.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))

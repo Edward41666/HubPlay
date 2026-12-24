@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
@@ -137,7 +138,8 @@ class PlayerActivity : ComponentActivity() {
         val errorDetail: String? = null,
         val resumeNotice: String? = null,
         val controlsVisible: Boolean = true,
-        val ended: Boolean = false
+        val ended: Boolean = false,
+        val resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT
     )
 
     private data class ExternalSub(val uri: Uri, val mime: String, val label: String)
@@ -175,6 +177,7 @@ class PlayerActivity : ComponentActivity() {
                     .build(),
                 true
             )
+            .setHandleAudioBecomingNoisy(true)
             .build()
         exo = player
         player.addListener(playerListener)
@@ -192,6 +195,7 @@ class PlayerActivity : ComponentActivity() {
                     onSelectText = { selectText(it) },
                     onNext = { playNext() },
                     onPip = { enterPip() },
+                    onCycleResize = { cycleResize() },
                     onRetry = { retry() },
                     onToggleControls = { ui = ui.copy(controlsVisible = !ui.controlsVisible) },
                     onClearNotice = { ui = ui.copy(resumeNotice = null) },
@@ -278,11 +282,13 @@ class PlayerActivity : ComponentActivity() {
         currentItem = loaded
         nextItem = null
         val keepSpeed = ui.speed
+        val keepResize = ui.resizeMode
         ui = PlayerScreenState(
             title = loaded.title,
             subtitle = subtitleFor(loaded),
             loading = true,
-            speed = keepSpeed
+            speed = keepSpeed,
+            resizeMode = keepResize
         )
 
         val subs = try {
@@ -533,6 +539,15 @@ class PlayerActivity : ComponentActivity() {
         )
     }
 
+    private fun cycleResize() {
+        val next = when (ui.resizeMode) {
+            AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+            AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+            else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
+        ui = ui.copy(resizeMode = next)
+    }
+
     private fun togglePlay() {
         val player = exo ?: return
         if (player.playbackState == Player.STATE_ENDED) {
@@ -695,6 +710,7 @@ private fun PlayerContent(
     onSelectText: (PlayerActivity.TrackOption?) -> Unit,
     onNext: () -> Unit,
     onPip: () -> Unit,
+    onCycleResize: () -> Unit,
     onRetry: () -> Unit,
     onToggleControls: () -> Unit,
     onClearNotice: () -> Unit,
@@ -773,6 +789,7 @@ private fun PlayerContent(
                 }
             },
             update = { view ->
+                view.resizeMode = state.resizeMode
                 if (view.player !== player) view.player = player
             },
             modifier = Modifier.fillMaxSize()
@@ -897,6 +914,14 @@ private fun PlayerContent(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+                    IconButton(onClick = onCycleResize) {
+                        Icon(
+                            imageVector = Icons.Default.AspectRatio,
+                            contentDescription = "Modo de exibição",
+                            tint = if (state.resizeMode == AspectRatioFrameLayout.RESIZE_MODE_FIT) Color.White
+                            else MaterialTheme.colorScheme.primary
+                        )
                     }
                     IconButton(onClick = onPip) {
                         Icon(Icons.Default.PictureInPictureAlt, contentDescription = "Picture-in-Picture", tint = Color.White)
