@@ -68,6 +68,7 @@ class LibraryRepository(
             libraryDao.upsertItems(merged)
             libraryDao.upsertFolder(folder.copy(available = true, lastError = null))
         } catch (e: SecurityException) {
+            libraryDao.deleteItemsInFolder(folder.uri)
             libraryDao.upsertFolder(
                 folder.copy(
                     available = false,
@@ -75,6 +76,7 @@ class LibraryRepository(
                 )
             )
         } catch (e: Exception) {
+            libraryDao.deleteItemsInFolder(folder.uri)
             libraryDao.upsertFolder(
                 folder.copy(
                     available = false,

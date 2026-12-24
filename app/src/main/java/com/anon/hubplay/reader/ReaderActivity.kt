@@ -207,7 +207,7 @@ class ReaderActivity : ComponentActivity() {
         if (count > 0) {
             val page = lastPage
             val id = mediaId
-            lifecycleScope.launch(Dispatchers.IO) { repo.saveReaderProgress(id, page, count) }
+            CoroutineScope(Dispatchers.IO).launch { repo.saveReaderProgress(id, page, count) }
         }
     }
 

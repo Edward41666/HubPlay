@@ -151,17 +151,26 @@ fun DetailScreen(
                                     modifier = Modifier.width(64.dp),
                                     contentAlignment = Alignment.CenterStart
                                 ) {
-                                    Column {
-                                        Text(
-                                            text = "T${item.season}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = HubTextMuted
-                                        )
-                                        Text(
-                                            text = "E${item.episode}",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = HubPrimary
+                                    if (item.episode > 0) {
+                                        Column {
+                                            Text(
+                                                text = "T${item.season}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = HubTextMuted
+                                            )
+                                            Text(
+                                                text = "E${item.episode}",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = HubPrimary
+                                            )
+                                        }
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Default.PlayArrow,
+                                            contentDescription = null,
+                                            tint = HubPrimary,
+                                            modifier = Modifier.size(30.dp)
                                         )
                                     }
                                 }

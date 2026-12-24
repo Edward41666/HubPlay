@@ -14,20 +14,21 @@ App Android nativo (Kotlin + Jetpack Compose + Material 3) para assistir e ler s
 - Parser de episódios: `S01E02`, `s1e2`, `1x02`, `Temporada 2 Ep 05`, `T02 Ep 03`, `Ep 02`, `Ep. 12`, `E03`.
 - Ordenação natural (`2` antes de `10`).
 - Trata pasta removida, permissão revogada (aviso + re-adicionar/remover) e arquivo corrompido.
-- Favoritos por item e por série/anime; busca e filtro por categoria.
+- Capas geradas a partir dos quadros dos vídeos e da primeira página das pastas de imagens.
+- Gestão de pastas na própria Biblioteca (reescanear ou remover), favoritos por item/série, busca e filtro por categoria.
 
 ### Player (Media3 / ExoPlayer 1.5.1)
 - MP4, MKV, WEBM e demais formatos suportados pelo aparelho.
 - Troca de faixa de áudio (dublado/original) e legendas embutidas.
 - Legendas externas `.srt`, `.ass`, `.ssa`, `.vtt` na mesma pasta do vídeo.
 - Velocidade (0,5x a 2x), gestos (toque = controles, duplo toque = play/pause, arrastar horizontal = avançar/voltar, vertical esquerdo = brilho, vertical direito = volume).
-- Picture-in-Picture, próximo episódio, retomada de onde parou.
+- Picture-in-Picture, próximo episódio, overlay de fim com replay/próximo, retomada de onde parou.
 - Mensagem clara em português quando o codec não é suportado ou o arquivo está corrompido.
 
 ### Leitor
 - **CBZ / ZIP** de imagens, **PDF** (`PdfRenderer`) e **pastas de imagens**.
 - Modo página com direção RTL (mangá) ou LTR, modo webtoon vertical, zoom.
-- Progresso salvo por página; carregamento preguiçoso com cache LRU.
+- Progresso salvo por página, carregamento preguiçoso com cache LRU por bytes, slider de páginas e arraste/zoom por pinça.
 
 ### Aba Oficiais
 - Atalhos padrão: Pluto TV, Crunchyroll, MANGA Plus, WEBTOON, Muse Asia e Ani-One (YouTube).
