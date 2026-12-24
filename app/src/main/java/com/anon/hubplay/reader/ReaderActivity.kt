@@ -109,7 +109,10 @@ class ReaderActivity : ComponentActivity() {
 
     private val pageCache: LruCache<String, Bitmap> by lazy {
         val maxBytes = (Runtime.getRuntime().maxMemory() / 6).toInt().coerceAtLeast(16 * 1024 * 1024)
-        LruCache(maxBytes)
+        object : LruCache<String, Bitmap>(maxBytes) {
+            override fun sizeOf(key: String, value: Bitmap): Int =
+                value.allocationByteCount.coerceAtLeast(1)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -141,6 +144,7 @@ class ReaderActivity : ComponentActivity() {
             uiState = uiState.copy(loading = true, error = null)
             runCatching { source?.close() }
             source = null
+            pageCache.evictAll()
             val item = repo.getItem(mediaId)
             if (item == null) {
                 uiState = uiState.copy(
@@ -549,7 +553,7 @@ private fun ZoomablePage(
                                 scale = newScale
                                 offset = if (newScale > 1.001f) offset + panChange else Offset.Zero
                                 onZoomChanged(newScale > 1.001f)
-                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                event.changes.forEach { it.consume() }
                             }
                         }
                     }
