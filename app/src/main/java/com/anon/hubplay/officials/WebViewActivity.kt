@@ -78,6 +78,7 @@ class WebViewActivity : ComponentActivity() {
     private var fullscreenContainer: FrameLayout? = null
     private var composeContainer: View? = null
 
+    private var startUrl: String = ""
     private var pageTitle: String = "Oficiais"
     private var currentUrl: String = ""
     private var loading by mutableStateOf(true)
@@ -87,7 +88,7 @@ class WebViewActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val startUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
+        startUrl = intent.getStringExtra(EXTRA_URL).orEmpty()
         pageTitle = intent.getStringExtra(EXTRA_TITLE) ?: "Oficiais"
         if (startUrl.isBlank()) {
             finish()

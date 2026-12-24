@@ -190,8 +190,8 @@ class PdfPageSource(
             try {
                 val targetW = targetWidth.coerceAtLeast(480)
                 val scale = targetW.toFloat() / page.width.toFloat()
-                val width = (page.width * scale).coerceAtLeast(1).toInt()
-                val height = (page.height * scale).coerceAtLeast(1).toInt()
+                val width = (page.width.toFloat() * scale).coerceAtLeast(1f).toInt()
+                val height = (page.height.toFloat() * scale).coerceAtLeast(1f).toInt()
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                 bitmap.eraseColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)

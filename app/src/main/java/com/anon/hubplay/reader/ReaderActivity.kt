@@ -82,20 +82,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+data class ReaderUiState(
+    val loading: Boolean = true,
+    val error: String? = null,
+    val title: String = "",
+    val pageCount: Int = 0,
+    val initialPage: Int = 0,
+    val mediaId: String = ""
+)
+
 class ReaderActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_MEDIA_ID = "media_id"
     }
-
-    data class ReaderUiState(
-        val loading: Boolean = true,
-        val error: String? = null,
-        val title: String = "",
-        val pageCount: Int = 0,
-        val initialPage: Int = 0,
-        val mediaId: String = ""
-    )
 
     private val repo get() = (application as HubPlayApp).repository
     private var uiState by mutableStateOf(ReaderUiState())
