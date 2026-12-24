@@ -109,6 +109,10 @@ class PlayerActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_MEDIA_ID = "media_id"
+        const val EXTRA_URL = "url"
+        const val EXTRA_TITLE = "title"
+        const val EXTRA_SUBTITLE = "subtitle"
+        private const val REMOTE_ID = "catalog:remote"
     }
 
     data class TrackOption(
@@ -150,6 +154,9 @@ class PlayerActivity : ComponentActivity() {
     private var nextItem: MediaItemEntity? = null
     private var ui by mutableStateOf(PlayerScreenState())
     private var mediaId: String = ""
+    private var remoteUrl: String? = null
+    private var remoteTitle: String = ""
+    private var remoteSubtitle: String = ""
     private val audioManager: AudioManager by lazy { getSystemService(AudioManager::class.java) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -164,7 +171,10 @@ class PlayerActivity : ComponentActivity() {
         volumeControlStream = AudioManager.STREAM_MUSIC
 
         mediaId = intent.getStringExtra(EXTRA_MEDIA_ID).orEmpty()
-        if (mediaId.isEmpty()) {
+        remoteUrl = intent.getStringExtra(EXTRA_URL)?.takeIf { it.isNotBlank() }
+        remoteTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        remoteSubtitle = intent.getStringExtra(EXTRA_SUBTITLE).orEmpty()
+        if (mediaId.isEmpty() && remoteUrl == null) {
             finish()
             return
         }
@@ -209,7 +219,10 @@ class PlayerActivity : ComponentActivity() {
             }
         }
 
-        lifecycleScope.launch { openMedia(mediaId) }
+        lifecycleScope.launch {
+            val remote = remoteUrl
+            if (remote != null) openRemote(remote, remoteTitle, remoteSubtitle) else openMedia(mediaId)
+        }
     }
 
     private val playerListener = object : Player.Listener {
@@ -233,7 +246,7 @@ class PlayerActivity : ComponentActivity() {
                     )
                     val id = currentItem?.id
                     val dur = player.duration.coerceAtLeast(0L)
-                    if (id != null) {
+                    if (id != null && id != REMOTE_ID) {
                         CoroutineScope(Dispatchers.IO).launch {
                             repo.saveVideoProgress(id, dur, dur)
                         }
@@ -267,6 +280,44 @@ class PlayerActivity : ComponentActivity() {
     private fun subtitleFor(item: MediaItemEntity): String = when {
         item.episode > 0 -> "${item.groupTitle} · T${item.season} E${item.episode}"
         else -> item.groupTitle
+    }
+
+    private fun openRemote(url: String, title: String, subtitle: String) {
+        val loaded = MediaItemEntity(
+            id = REMOTE_ID,
+            uri = url,
+            title = title.ifBlank { "Vídeo" },
+            groupTitle = subtitle,
+            category = "MOVIES",
+            kind = "VIDEO",
+            folderUri = "",
+            relativePath = ""
+        )
+        currentItem = loaded
+        nextItem = null
+        val keepSpeed = ui.speed
+        val keepResize = ui.resizeMode
+        ui = PlayerScreenState(
+            title = loaded.title,
+            subtitle = subtitle,
+            loading = true,
+            speed = keepSpeed,
+            resizeMode = keepResize
+        )
+        val player = exo ?: return
+        try {
+            player.setMediaItem(buildMediaItem(loaded, emptyList()))
+            player.setPlaybackSpeed(keepSpeed)
+            player.prepare()
+            player.playWhenReady = true
+        } catch (e: Exception) {
+            ui = ui.copy(
+                loading = false,
+                errorTitle = "Erro ao abrir o vídeo",
+                errorMessage = e.message ?: "Não foi possível carregar o vídeo online.",
+                errorDetail = e.javaClass.simpleName
+            )
+        }
     }
 
     private suspend fun openMedia(itemId: String) {
@@ -519,6 +570,9 @@ class PlayerActivity : ComponentActivity() {
                 "Arquivo não encontrado" to "A pasta foi removida ou o arquivo foi movido."
             PlaybackException.ERROR_CODE_IO_NO_PERMISSION ->
                 "Sem permissão" to "A permissão da pasta foi revogada. Re-adicione a pasta na Biblioteca."
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+                "Sem conexão" to "Não foi possível acessar o servidor do vídeo. Verifique sua internet e tente novamente."
             PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS, PlaybackException.ERROR_CODE_IO_UNSPECIFIED ->
                 "Erro ao ler o arquivo" to "Não foi possível ler o arquivo no armazenamento."
             else ->
@@ -579,7 +633,12 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun retry() {
-        val id = currentItem?.id ?: mediaId
+        val item = currentItem
+        if (item != null && item.id == REMOTE_ID) {
+            openRemote(item.uri, item.title, item.groupTitle)
+            return
+        }
+        val id = item?.id ?: mediaId
         lifecycleScope.launch { openMedia(id) }
     }
 
@@ -595,6 +654,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun saveProgressNow() {
         val item = currentItem ?: return
+        if (item.id == REMOTE_ID) return
         val player = exo ?: return
         val pos = player.currentPosition.coerceAtLeast(0L)
         val dur = player.duration.takeIf { it > 0L } ?: ui.durationMs
@@ -682,7 +742,7 @@ class PlayerActivity : ComponentActivity() {
         val player = exo
         if (player != null) {
             val item = currentItem
-            if (item != null) {
+            if (item != null && item.id != REMOTE_ID) {
                 val pos = player.currentPosition.coerceAtLeast(0L)
                 val dur = player.duration.takeIf { it > 0L } ?: ui.durationMs
                 CoroutineScope(Dispatchers.IO).launch {

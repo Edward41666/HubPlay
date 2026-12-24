@@ -33,7 +33,9 @@ private val OFFICIAL_DOMAINS = listOf(
     "doubleclick.net",
     "gstatic.com",
     "plutotv.com",
-    "crunchyrollsvc.com"
+    "crunchyrollsvc.com",
+    "tapas.io",
+    "tapasmedia.co"
 )
 
 fun isOfficialDomain(host: String?): Boolean {

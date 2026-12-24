@@ -3,6 +3,7 @@ package com.anon.hubplay.ui
 import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -30,7 +31,8 @@ fun HubApp() {
     val context = LocalContext.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute == "home" || currentRoute == "library" || currentRoute == "officials"
+    val showBottomBar = currentRoute == "home" || currentRoute == "library" ||
+        currentRoute == "catalog" || currentRoute == "officials"
 
     fun openEntry(entry: com.anon.hubplay.library.LibraryEntry) {
         if (entry.isGroup) {
@@ -70,6 +72,18 @@ fun HubApp() {
                         label = { Text("Biblioteca") }
                     )
                     NavigationBarItem(
+                        selected = currentRoute == "catalog",
+                        onClick = {
+                            navController.navigate("catalog") {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(Icons.Default.Explore, contentDescription = null) },
+                        label = { Text("Explorar") }
+                    )
+                    NavigationBarItem(
                         selected = currentRoute == "officials",
                         onClick = {
                             navController.navigate("officials") {
@@ -100,11 +114,35 @@ fun HubApp() {
                             launchSingleTop = true
                             restoreState = true
                         }
+                    },
+                    onGoCatalog = {
+                        navController.navigate("catalog") {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 )
             }
             composable("library") {
                 LibraryScreen(onOpenEntry = { entry -> openEntry(entry) })
+            }
+            composable("catalog") {
+                CatalogScreen(
+                    onPlayUrl = { url, title, subtitle ->
+                        context.openRemotePlayer(url, title, subtitle)
+                    },
+                    onOpenWeb = { url, title ->
+                        context.openOfficial(url, title)
+                    },
+                    onGoLibrary = {
+                        navController.navigate("library") {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
             }
             composable("officials") {
                 OfficialsScreen()

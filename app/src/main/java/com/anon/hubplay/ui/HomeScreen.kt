@@ -63,7 +63,8 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     onOpenEntry: (LibraryEntry) -> Unit,
     onOpenItem: (MediaItemEntity) -> Unit,
-    onGoLibrary: () -> Unit
+    onGoLibrary: () -> Unit,
+    onGoCatalog: () -> Unit
 ) {
     val context = LocalContext.current
     val repo = remember { (context.applicationContext as HubPlayApp).repository }
@@ -187,15 +188,26 @@ fun HomeScreen(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Adicione pastas de Filmes, Séries, Anime e Mangá/Manhwa. O HubPlay organiza os arquivos e detecta episódios pelo nome (S01E02, Ep 02).",
+                                text = "Adicione pastas de Filmes, Séries, Anime e Mangá/Manhwa. O HubPlay organiza os arquivos e detecta episódios pelo nome (S01E02, Ep 02). Ou abra o catálogo com conteúdo grátis e legal já disponível.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = HubTextMuted
                             )
                             Spacer(Modifier.height(12.dp))
-                            Button(onClick = onGoLibrary) {
-                                Icon(Icons.Default.Add, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("Abrir Biblioteca")
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = onGoCatalog,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Explorar catálogo grátis")
+                                }
+                                Button(
+                                    onClick = onGoLibrary,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Adicionar minha pasta")
+                                }
                             }
                         }
                     }

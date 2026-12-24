@@ -12,6 +12,17 @@ App Android nativo (Kotlin + Jetpack Compose + Material 3) para assistir e ler s
 2. No Android, permita instalar aplicativos de fontes desconhecidas para o navegador ou gerenciador de arquivos.
 3. Instale e abra o HubPlay. O APK é assinado em modo debug, pronto para uso pessoal.
 
+## Conteúdo que já vem no app
+
+A aba **Explorar** traz um catálogo inicial grátis e legal, sem login:
+
+- **Filmes**: Big Buck Bunny, Sintel, Elephants Dream, Tears of Steel (Creative Commons), The General (1926) e His Girl Friday (1940) (domínio público).
+- **Séries**: episódios clássicos de The Beverly Hillbillies e The Dick Van Dyke Show.
+- **Anime**: episódios clássicos de Gigantor e Prince Planet, mais atalhos oficiais para Muse Asia, Ani-One, Crunchyroll e Pluto TV.
+- **Mangá/Manhwa**: leitores oficiais MANGA Plus, WEBTOON e Tapas.
+
+Os vídeos tocam direto no player do HubPlay (streaming) e os sites abrem no WebView/Custom Tabs.
+
 ## Como usar
 
 ### 1. Biblioteca
@@ -46,6 +57,7 @@ App Android nativo (Kotlin + Jetpack Compose + Material 3) para assistir e ler s
 - **Player Media3 1.5.1**: MP4/MKV/WEBM, troca de áudio, legendas embutidas/externas, velocidade, gestos, PiP, próximo episódio, retomada, modo de exibição e mensagens de erro de codec.
 - **Leitor**: CBZ, ZIP, PDF (`PdfRenderer`), pasta de imagens; página RTL/LTR, webtoon, zoom, slider, cache LRU por bytes e carregamento preguiçoso.
 - **Oficiais**: WebView com JS/DOM, popups redirecionados, fullscreen, permissão de mídia protegida só em domínios oficiais, fallback Custom Tabs e atalhos editáveis.
+- **Explorar**: catálogo inicial com filmes/séries/anime em domínio público ou Creative Commons, links oficiais de anime e leitores oficiais de mangá/manhwa.
 - **Início**: Continuar assistindo, Continuar lendo, Favoritos, busca e seções por categoria.
 - **Persistência**: Room (pastas, itens, progresso, atalhos) + SharedPreferences.
 - **Tratamento de falhas**: pasta removida, permissão revogada, arquivo corrompido, rotação de tela e retomada de estado.

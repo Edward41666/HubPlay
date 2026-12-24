@@ -15,6 +15,15 @@ fun Context.openPlayer(mediaId: String) {
     )
 }
 
+fun Context.openRemotePlayer(url: String, title: String, subtitle: String = "") {
+    startActivity(
+        Intent(this, PlayerActivity::class.java)
+            .putExtra(PlayerActivity.EXTRA_URL, url)
+            .putExtra(PlayerActivity.EXTRA_TITLE, title)
+            .putExtra(PlayerActivity.EXTRA_SUBTITLE, subtitle)
+    )
+}
+
 fun Context.openReader(mediaId: String) {
     startActivity(
         Intent(this, ReaderActivity::class.java)
